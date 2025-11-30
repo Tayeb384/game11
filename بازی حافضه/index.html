@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی حافظه - فصل‌ها و مراحل</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #e0f2f7;
+            margin: 0;
+            color: #333;
+        }
+
+        h1 {
+            color: #007bff;
+            margin-bottom: 15px;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            width: 80%;
+            max-width: 600px;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #0056b3;
+        }
+
+        .level-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #0056b3;
+            margin-bottom: 20px;
+        }
+        
+        .highest-level-display {
+            font-size: 1.1em;
+            color: #28a745;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: repeat(4, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 12px;
+            perspective: 1000px;
+            margin-bottom: 25px;
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            width: 100px;
+            height: 100px;
+            background-color: #ccc;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s ease-in-out, box-shadow 0.2s ease;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .card:hover:not(.flip):not(.matched) {
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+            transform: translateY(-3px);
+        }
+
+        .card.flip {
+            transform: rotateY(180deg);
+        }
+
+        .card .front-face,
+        .card .back-face {
+            position: absolute;
+            backface-visibility: hidden;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            box-sizing: border-box;
+        }
+
+        .card .front-face {
+            background-color: #28a745;
+            color: white;
+            transform: rotateY(180deg);
+            padding: 10px;
+        }
+
+        .card .back-face {
+            background-color: #007bff;
+            color: white;
+            font-size: 2em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .card.matched {
+            opacity: 0.5;
+            cursor: default;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .controls {
+            text-align: center;
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+
+        #reset-button, #toggle-level-panel-button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            margin: 0 10px 15px; /* فاصله بین دکمه‌ها */
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        #toggle-level-panel-button {
+            background-color: #6c757d; /* خاکستری برای دکمه باز کردن پنل */
+        }
+
+        #reset-button:hover, #toggle-level-panel-button:hover {
+            background-color: #c82333;
+            transform: translateY(-2px);
+        }
+        #toggle-level-panel-button:hover {
+            background-color: #5a6268;
+        }
+
+        #score {
+            font-weight: bold;
+            color: #28a745;
+        }
+
+        /* --- پنل انتخاب فصل و مرحله --- */
+        #level-selection-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none; /* مخفی در حالت عادی */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000; /* بالاتر از بقیه عناصر */
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #level-selection-panel.visible {
+            display: flex;
+        }
+
+        .selection-content {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto; /* برای اسکرول در صورت زیاد بودن مراحل */
+        }
+
+        #level-selection-panel h2 {
+            color: #007bff;
+            margin-bottom: 25px;
+            font-size: 1.8em;
+        }
+
+        #season-buttons-container, #stage-buttons-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        #stage-buttons-container {
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+
+        #level-selection-panel button {
+            padding: 10px 20px;
+            font-size: 1em;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 100px;
+        }
+
+        #level-selection-panel button:hover:not(:disabled) {
+            background-color: #5a6268;
+        }
+
+        #level-selection-panel button.active {
+            background-color: #007bff;
+            font-weight: bold;
+        }
+
+        #level-selection-panel button:disabled {
+            background-color: #adb5bd;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        #level-selection-panel button .lock-icon {
+            margin-left: 5px;
+        }
+
+        #close-panel-button {
+            background-color: #f44336; /* قرمز برای بستن */
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            border: none;
+            transition: background-color 0.3s ease;
+        }
+        #close-panel-button:hover {
+            background-color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <h1>بازی حافظه</h1>
+    <div class="info-panel">
+        <div class="level-display">
+            مرحله: <span id="current-season-display">فصل ۱</span> - <span id="current-stage-display">۱</span>
+        </div>
+        <div class="highest-level-display">
+            بالاترین: <span id="highest-season-display">۱</span> - <span id="highest-stage-display">۱</span>
+        </div>
+    </div>
+    
+    <div class="game-container">
+        </div>
+    <div class="controls">
+        <button id="reset-button">شروع مجدد (فصل ۱ - مرحله ۱)</button>
+        <button id="toggle-level-panel-button">انتخاب فصل/مرحله</button>
+        <p>تعداد جفت‌های پیدا شده: <span id="score">0</span> / <span id="total-pairs">6</span></p>
+    </div>
+
+    <div id="level-selection-panel">
+        <div class="selection-content">
+            <h2>انتخاب فصل و مرحله</h2>
+
+            <div id="season-buttons-container">
+                </div>
+
+            <div id="stage-buttons-container">
+                </div>
+
+            <button id="close-panel-button">بستن</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gameContainer = document.querySelector('.game-container');
+            const resetButton = document.getElementById('reset-button');
+            const toggleLevelPanelButton = document.getElementById('toggle-level-panel-button');
+            const levelSelectionPanel = document.getElementById('level-selection-panel');
+            const closePanelButton = document.getElementById('close-panel-button');
+            const scoreDisplay = document.getElementById('score');
+            const totalPairsDisplay = document.getElementById('total-pairs');
+            const currentSeasonDisplay = document.getElementById('current-season-display');
+            const currentStageDisplay = document.getElementById('current-stage-display');
+            const highestSeasonDisplay = document.getElementById('highest-season-display');
+            const highestStageDisplay = document.getElementById('highest-stage-display');
+            const seasonButtonsContainer = document.getElementById('season-buttons-container');
+            const stageButtonsContainer = document.getElementById('stage-buttons-container');
+
+            // --- مجموعه بزرگ ایموجی‌ها برای تولید کارت‌ها ---
+            const EMOJI_POOL = [
+                '🍎', '🍊', '🍌', '🍇', '🍓', '🍍', '🍉', '🥝', '🥭', '🍒', '🍑', '🍋', '🍐', '🥦', '🥕', '🥔', '🧅', '🧄', '🌶️', '🍆', '🥑', '🌽', '🍞', '🥐', '🍕', '🍔', '🍟', '🍜', '🍣', '🍦', '🍩', '🍪', '🚗', '🚕', '🚌', '🚆', '🚲', '🚁', '🚀', '🛸', '🛰️', '💡', '⏰', '📱', '💻', '🖥️', '⌨️', '🖱️', '🖨️', '💾', '💿', '📀', '🔋', '🔌', '⚙️', '🛠️', '⚖️', '🔗', '🔒', '🔑', '❤️', '🧡', '💛', '💚', '💙', '💜', '🤎', '🖤', '🤍', '💖', '✨', '🌟', '💫', '💥', '🔥', '💧', '🌊', '🌈', '🌪️', '☀️', '🌕', '🌙', '⭐', '⚡', '☁️', '☔', '❄️', '☃️', '🌍', '🌎', '🌏', '🏞️', '🌃', '🌆', '🏙️', '🌉', '🌌', '🌠', '🎇', '🎆', '🎑', '🌸', '🌼', '🌻', '🌺', '🌹', '🌷', '🌱', '🌲', '🌳', '🌴', '🌵', '🌾', '🌿', '🍀', '🍁', '🍂', '🍃', // ادامه ایموجی‌ها برای تنوع بیشتر
+                '😺', '🐶', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🦉', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🕷️', '🦂', '🐢', '🐍', '🦎', '🐙', '🦑', '🦐', '🦀', '🐠', '🐟', '🐡', '🦈', '🐬', '🐳', '🐊', '🐅', '🐆', '🦓', '🦍', '🦧', '🐘', '🦛', '🦏', '🐪', '🐫', '🦒', '🦘', '🐃', '🐂', '🐄', '🐖', '🐏', '🐑', '🐐', '🦌', '🐕', '🐩', '🐈', '🐓', '🦃', '🕊️', '🦅', '🦆', '🦢', '🦩', '🦚', '🦜', '🦡', '🦦', '🦨', '🦥', '🐁', '🐀', '🐿️', '🦔', '🐾', '🐉', '🦖', '🦕'
+            ];
+
+            const LEVELS_PER_SEASON = 15;
+            const NUM_SEASONS = 3;
+            const CARD_PAIRS_PER_STAGE = 6; // هر مرحله 6 جفت کارت (12 کارت)
+
+            let currentSeasonIndex = 0; // 0-indexed
+            let currentStageIndex = 0;   // 0-indexed
+            let highestSeasonReached = 0; // 0-indexed
+            let highestStageReached = 0;  // 0-indexed
+
+            let flippedCards = [];
+            let matchedPairs = 0;
+            let totalPairsForLevel = 0;
+            let lockBoard = true; 
+            let selectedSeasonForDisplay = 0; // فصلی که در پنل انتخاب مرحله در حال نمایش است
+
+            const HIGHEST_PROGRESS_KEY = 'memoryGameProgress';
+
+            // --- توابع کمکی ---
+
+            function shuffle(array) {
+                let currentIndex = array.length, randomIndex;
+                while (currentIndex !== 0) {
+                    randomIndex = Math.floor(Math.random() * currentIndex);
+                    currentIndex--;
+                    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+                }
+                return array;
+            }
+
+            // تابع تولید کارت‌های یک مرحله خاص بر اساس فصل و مرحله
+            function generateLevelCardValues(seasonIdx, stageIdx) {
+                const numEmojisToPick = CARD_PAIRS_PER_STAGE;
+                // محاسبه startIndex به گونه‌ای که برای هر مرحله از مجموعه متفاوتی از ایموجی‌ها استفاده شود
+                // و در صورت اتمام EMOJI_POOL، دوباره از ابتدا شروع کند
+                const startIndex = (seasonIdx * LEVELS_PER_SEASON * numEmojisToPick + stageIdx * numEmojisToPick) % EMOJI_POOL.length;
+                
+                let selectedEmojis = [];
+                // اطمینان از انتخاب ایموجی‌های منحصر به فرد برای هر مرحله
+                const usedIndices = new Set();
+                let count = 0;
+                while (count < numEmojisToPick) {
+                    const index = (startIndex + count) % EMOJI_POOL.length;
+                    if (!usedIndices.has(index)) { // بررسی تکراری نبودن در همین مرحله
+                        selectedEmojis.push(EMOJI_POOL[index]);
+                        usedIndices.add(index);
+                        count++;
+                    } else { // اگر تکراری بود، به جلو حرکت کن
+                        startIndex++; // تغییر startIndex برای یافتن ایموجی بعدی
+                    }
+                }
+                
+                return shuffle([...selectedEmojis, ...selectedEmojis]); // دوبرابر کردن برای جفت‌ها و سپس بر زدن
+            }
+
+            function saveProgress() {
+                localStorage.setItem(HIGHEST_PROGRESS_KEY, JSON.stringify({
+                    season: highestSeasonReached,
+                    stage: highestStageReached
+                }));
+                updateHighestProgressDisplay();
+            }
+
+            function loadProgress() {
+                const savedProgress = localStorage.getItem(HIGHEST_PROGRESS_KEY);
+                if (savedProgress !== null) {
+                    const progress = JSON.parse(savedProgress);
+                    highestSeasonReached = progress.season;
+                    highestStageReached = progress.stage;
+                } else {
+                    highestSeasonReached = 0;
+                    highestStageReached = 0;
+                }
+                updateHighestProgressDisplay();
+            }
+
+            function updateHighestProgressDisplay() {
+                highestSeasonDisplay.textContent = highestSeasonReached + 1;
+                highestStageDisplay.textContent = highestStageReached + 1;
+            }
+
+            // --- توابع مربوط به پنل انتخاب فصل و مرحله ---
+
+            function toggleLevelSelectionPanel() {
+                levelSelectionPanel.classList.toggle('visible');
+                if (levelSelectionPanel.classList.contains('visible')) {
+                    renderSeasonButtons(); // وقتی پنل باز می‌شود، دکمه‌های فصل را رندر کن
+                    stageButtonsContainer.innerHTML = ''; // پاک کردن دکمه‌های مراحل قبلی
+                }
+            }
+
+            function renderSeasonButtons() {
+                seasonButtonsContainer.innerHTML = '';
+                for (let i = 0; i < NUM_SEASONS; i++) {
+                    const button = document.createElement('button');
+                    button.textContent = `فصل ${i + 1}`;
+                    button.dataset.seasonIndex = i;
+
+                    if (i <= highestSeasonReached) { // اگر این فصل باز شده است
+                        button.disabled = false;
+                        button.addEventListener('click', () => {
+                            selectedSeasonForDisplay = i; // فصل انتخاب شده برای نمایش مراحل
+                            renderStageButtons(i); // نمایش مراحل این فصل
+                            // active class for season buttons if needed
+                        });
+                    } else { // اگر فصل قفل است
+                        button.disabled = true;
+                        const lockIcon = document.createElement('span');
+                        lockIcon.textContent = '🔒';
+                        lockIcon.classList.add('lock-icon');
+                        button.appendChild(lockIcon);
+                    }
+                    seasonButtonsContainer.appendChild(button);
+                }
+            }
+
+            function renderStageButtons(seasonIndex) {
+                stageButtonsContainer.innerHTML = ''; // پاک کردن دکمه‌های مراحل قبلی
+                for (let i = 0; i < LEVELS_PER_SEASON; i++) {
+                    const button = document.createElement('button');
+                    button.textContent = `مرحله ${i + 1}`;
+                    button.dataset.stageIndex = i;
+
+                    if (seasonIndex === currentSeasonIndex && i === currentStageIndex) {
+                        button.classList.add('active'); // علامت‌گذاری مرحله فعال
+                    }
+
+                    // شرط باز بودن مرحله:
+                    // 1. اگر در فصلی هستیم که قبلاً به آن رسیده‌ایم (فصل‌های قبلی)
+                    // 2. یا اگر در بالاترین فصلی هستیم که به آن رسیده‌ایم و مرحله ما از بالاترین مرحله رد شده کمتر یا مساوی است.
+                    if (seasonIndex < highestSeasonReached || 
+                       (seasonIndex === highestSeasonReached && i <= highestStageReached)) {
+                        button.disabled = false;
+                        button.addEventListener('click', () => {
+                            currentSeasonIndex = seasonIndex;
+                            currentStageIndex = i;
+                            createCards(); // شروع بازی با مرحله انتخاب شده
+                            toggleLevelSelectionPanel(); // بستن پنل پس از انتخاب
+                        });
+                    } else { // اگر مرحله قفل است
+                        button.disabled = true;
+                        const lockIcon = document.createElement('span');
+                        lockIcon.textContent = '🔒';
+                        lockIcon.classList.add('lock-icon');
+                        button.appendChild(lockIcon);
+                    }
+                    stageButtonsContainer.appendChild(button);
+                }
+            }
+
+
+            // --- منطق اصلی بازی ---
+
+            function createCards() {
+                gameContainer.innerHTML = '';
+                currentSeasonDisplay.textContent = `فصل ${currentSeasonIndex + 1}`;
+                currentStageDisplay.textContent = currentStageIndex + 1;
+
+                scoreDisplay.textContent = '0';
+                matchedPairs = 0;
+                flippedCards = [];
+                lockBoard = true;
+
+                const currentLevelCardValues = generateLevelCardValues(currentSeasonIndex, currentStageIndex);
+                totalPairsForLevel = currentLevelCardValues.length / 2;
+                totalPairsDisplay.textContent = totalPairsForLevel;
+
+                // تنظیم گرید بر اساس تعداد کارت‌ها (برای 12 کارت = 4x3)
+                const numCards = currentLevelCardValues.length;
+                if (numCards === 12) {
+                    gameContainer.style.gridTemplateColumns = 'repeat(4, 100px)';
+                    gameContainer.style.gridTemplateRows = 'repeat(3, 100px)';
+                } else if (numCards === 16) { // اگر بخواهید مراحل با 16 کارت هم داشته باشید (4x4)
+                    gameContainer.style.gridTemplateColumns = 'repeat(4, 100px)';
+                    gameContainer.style.gridTemplateRows = 'repeat(4, 100px)';
+                } else if (numCards === 18) { // اگر بخواهید مراحل با 18 کارت هم داشته باشید (6x3)
+                    gameContainer.style.gridTemplateColumns = 'repeat(6, 100px)';
+                    gameContainer.style.gridTemplateRows = 'repeat(3, 100px)';
+                } else { // فال‌بک عمومی
+                    const cols = Math.ceil(Math.sqrt(numCards));
+                    const rows = Math.ceil(numCards / cols);
+                    gameContainer.style.gridTemplateColumns = `repeat(${cols}, 100px)`;
+                    gameContainer.style.gridTemplateRows = `repeat(${rows}, 100px)`;
+                }
+                
+                currentLevelCardValues.forEach(value => {
+                    const card = document.createElement('div');
+                    card.classList.add('card');
+                    card.dataset.value = value;
+
+                    const frontFace = document.createElement('div');
+                    frontFace.classList.add('front-face');
+                    frontFace.textContent = value;
+
+                    const backFace = document.createElement('div');
+                    backFace.classList.add('back-face');
+                    backFace.textContent = '?';
+
+                    card.appendChild(frontFace);
+                    card.appendChild(backFace);
+                    
+                    gameContainer.appendChild(card);
+                });
+
+                revealAllCards();
+            }
+
+            function revealAllCards() {
+                const allCards = document.querySelectorAll('.card');
+                allCards.forEach(card => card.classList.add('flip'));
+
+                setTimeout(() => {
+                    allCards.forEach(card => card.classList.remove('flip'));
+                    allCards.forEach(card => card.addEventListener('click', flipCard));
+                    lockBoard = false;
+                }, 2000);
+            }
+
+            function flipCard() {
+                if (lockBoard) return;
+                if (this.classList.contains('flip') || this.classList.contains('matched')) return;
+
+                this.classList.add('flip');
+                flippedCards.push(this);
+
+                if (flippedCards.length === 2) {
+                    lockBoard = true;
+                    checkForMatch();
+                }
+            }
+
+            function checkForMatch() {
+                const [card1, card2] = flippedCards;
+
+                if (card1.dataset.value === card2.dataset.value) {
+                    matchedPairs++;
+                    scoreDisplay.textContent = matchedPairs;
+                    card1.removeEventListener('click', flipCard);
+                    card2.removeEventListener('click', flipCard);
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    resetFlippedCards();
+
+                    if (matchedPairs === totalPairsForLevel) {
+                        setTimeout(() => {
+                            // به‌روزرسانی بالاترین مرحله‌ای که بازیکن به آن رسیده است
+                            // اگر این مرحله جدیدترین پیشرفت در این فصل است
+                            if (currentSeasonIndex === highestSeasonReached && currentStageIndex >= highestStageReached) {
+                                highestStageReached = currentStageIndex + 1; // مرحله بعدی
+                                if (highestStageReached >= LEVELS_PER_SEASON) { // اگر همه مراحل این فصل تمام شده
+                                    highestStageReached = 0; // مرحله 1 فصل بعدی
+                                    highestSeasonReached++; // فصل بعدی
+                                }
+                            }
+                            saveProgress(); // ذخیره پیشرفت جدید
+
+                            // رفتن به مرحله بعدی
+                            if (currentStageIndex < LEVELS_PER_SEASON - 1) {
+                                alert(`تبریک! شما مرحله ${currentStageIndex + 1} از فصل ${currentSeasonIndex + 1} را به پایان رساندید! به مرحله بعدی می‌رویم.`);
+                                currentStageIndex++;
+                                createCards();
+                            } else if (currentSeasonIndex < NUM_SEASONS - 1) {
+                                alert(`تبریک! شما فصل ${currentSeasonIndex + 1} را به پایان رساندید! به فصل بعدی می‌رویم.`);
+                                currentSeasonIndex++;
+                                currentStageIndex = 0; // شروع از مرحله 1 فصل جدید
+                                createCards();
+                            } else {
+                                alert('تبریک! شما همه فصول و مراحل بازی حافظه را به پایان رساندید!');
+                                resetButton.textContent = 'بازی مجدد از فصل ۱ - مرحله ۱';
+                                // می‌توانید اینجا بازی را ریست کنید یا اجازه دهید در همین مرحله بماند
+                            }
+                            updateHighestProgressDisplay(); // اطمینان از به‌روزرسانی نمایش بالاترین مرحله
+                        }, 500);
+                    }
+
+                } else {
+                    setTimeout(() => {
+                        card1.classList.remove('flip');
+                        card2.classList.remove('flip');
+                        resetFlippedCards();
+                    }, 1000);
+                }
+            }
+
+            function resetFlippedCards() {
+                flippedCards = [];
+                lockBoard = false;
+            }
+
+            // --- شنونده‌های رویداد ---
+            toggleLevelPanelButton.addEventListener('click', toggleLevelSelectionPanel);
+            closePanelButton.addEventListener('click', toggleLevelSelectionPanel);
+
+            resetButton.addEventListener('click', () => {
+                currentSeasonIndex = 0;
+                currentStageIndex = 0;
+                createCards();
+                resetButton.textContent = 'شروع مجدد (فصل ۱ - مرحله ۱)';
+                updateHighestProgressDisplay(); // نمایش دوباره بالاترین مرحله (در صورت نیاز)
+            });
+
+            // --- شروع اولیه بازی ---
+            loadProgress(); // بارگذاری بالاترین فصل و مرحله ذخیره شده
+            // شروع بازی از آخرین مرحله‌ای که بازیکن در آن بود یا فصل 1، مرحله 1
+            currentSeasonIndex = highestSeasonReached; 
+            currentStageIndex = highestStageReached;
+            
+            // اگر کاربر همه مراحل را تمام کرده، از مرحله 1 فصل 1 شروع کن
+            if (highestSeasonReached >= NUM_SEASONS) {
+                currentSeasonIndex = 0;
+                currentStageIndex = 0;
+            }
+            createCards();
+        });
+    </script>
+</body>
+</html>
